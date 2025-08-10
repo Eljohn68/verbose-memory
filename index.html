@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .location-animation {
+            transition: all 0.3s ease;
+            transform: scale(1);
+        }
+        .location-animation:active {
+            transform: scale(0.95);
+        }
+        .map-placeholder {
+            background: linear-gradient(145deg, #e2e8f0, #cbd5e1);
+        }
+        .floating-pin {
+            animation: float 2s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col items-center justify-start p-4">
+    <header class="w-full max-w-3xl mx-auto text-center py-8">
+        <h1 class="text-4xl font-bold text-gray-800 mb-2">Location Tracker</h1>
+        <p class="text-gray-600 mb-6">We'll find your position when you click the button below</p>
+        
+        <div class="relative w-24 h-24 mx-auto mb-8">
+            <div class="absolute inset-0 bg-blue-100 rounded-full opacity-70"></div>
+            <div class="absolute inset-4 bg-blue-200 rounded-full opacity-80"></div>
+            <div class="absolute inset 8 bg-blue-300 rounded-full flex items-center justify-center floating-pin">
+                <svg class="w-12 h-12 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
+                </svg>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full max-w-3xl mx-auto flex-1 flex flex-col items-center justify-center">
+        <div class="w-full bg-white rounded-xl shadow-md overflow-hidden mb-8">
+            <div class="map-placeholder h-64 w-full flex items-center justify-center relative">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/c854e978-d857-4c62-8c29-44845f8a9af4.png" alt="Abstract map background with latitude and longitude grid lines in light blue" class="absolute inset-0 w-full h-full object-cover" id="mapImage">
+                <div id="locationMarker" class="absolute hidden z-10 -translate-x-1/2 -translate-y-1/2">
+                    <div class="w-6 h-6 bg-red-500 rounded-full border-4 border-white shadow-lg"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 w-full mb-6">
+            <div class="flex flex-col items-center">
+                <button id="trackButton" class="location-animation bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors duration-300 mb-4">
+                    Track My Location
+                </button>
+                <p id="statusText" class="text-gray-600 text-center">Click the button to start tracking</p>
+            </div>
+        </div>
+
+        <div id="results" class="w-full bg-white rounded-xl shadow-md p-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Your Location Data</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider">Latitude</p>
+                    <p id="latitude" class="text-lg font-medium">--</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider">Longitude</p>
+                    <p id="longitude" class="text-lg font-medium">--</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider">Accuracy</p>
+                    <p id="accuracy" class="text-lg font-medium">-- meters</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider">Timestamp</p>
+                    <p id="timestamp" class="text-lg font-medium">--</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full bg-blue-50 rounded-xl p-4 mt-6">
+            <h3 class="text-sm font-medium text-blue-800 mb-2">Privacy Notice</h3>
+            <p class="text-sm text-blue-700">Your location data is processed only in your browser and not stored on any server unless you choose to share it. We respect your privacy.</p>
+        </div>
+    </main>
+
+    <script>
+        const trackButton = document.getElementById('trackButton');
+        const statusText = document.getElementById('statusText');
+        const resultsDiv = document.getElementById('results');
+        const latitudeEl = document.getElementById('latitude');
+        const longitudeEl = document.getElementById('longitude');
+        const accuracyEl = document.getElementById('accuracy');
+        const timestampEl = document.getElementById('timestamp');
+        const locationMarker = document.getElementById('locationMarker');
+        const mapImage = document.getElementById('mapImage');
+
+        trackButton.addEventListener('click', () => {
+            statusText.textContent = 'Locating...';
+            trackButton.disabled = true;
+            trackButton.classList.add('opacity-50');
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        // Success callback
+                        const { latitude, longitude, accuracy } = position.coords;
+                        const timestamp = new Date(position.timestamp).toLocaleString();
+                        
+                        // Update UI with location data
+                        latitudeEl.textContent = latitude.toFixed(6);
+                        longitudeEl.textContent = longitude.toFixed(6);
+                        accuracyEl.textContent = Math.round(accuracy);
+                        timestampEl.textContent = timestamp;
+                        
+                        // Show results and update map
+                        resultsDiv.classList.remove('hidden');
+                        statusText.textContent = 'Location found!';
+                        
+                        // Show marker on map
+                        locationMarker.style.display = 'block';
+                        locationMarker.style.left = '50%';
+                        locationMarker.style.top = '50%';
+                        
+                        // Update map image with mock coordinates (in a real app, use a mapping API)
+                        mapImage.src = `https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8c53649a-e5df-40f2-a758-fd640a7d4bd1.png)}+${longitude.toFixed(2)}&bg=white`;
+
+                        trackButton.disabled = false;
+                        trackButton.classList.remove('opacity-50');
+                    },
+                    (error) => {
+                        // Error callback
+                        let errorMessage = 'Error getting location: ';
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMessage += 'Permission denied.';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMessage += 'Position unavailable.';
+                                break;
+                            case error.TIMEOUT:
+                                errorMessage += 'Request timed out.';
+                                break;
+                            default:
+                                errorMessage += 'Unknown error.';
+                        }
+                        statusText.textContent = errorMessage;
+                        trackButton.disabled = false;
+                        trackButton.classList.remove('opacity-50');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                statusText.textContent = 'Geolocation is not supported by your browser.';
+                trackButton.disabled = true;
+            }
+        });
+    </script>
+</body>
+</html>
+
